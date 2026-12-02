@@ -69,7 +69,7 @@ takes the web page's.
 **Not tested:**
 
 - Anything on a Studio over SSH: the app taking the commands, a real shutdown, reboot with sudo's password prompt,
-  the backlight going off and a touch waking it on the 3.5" screen, `systemctl --user` and `journalctl --user`
+  the backlight going off and a touch waking it on the 3.5" screen, `systemctl --user`
   from an SSH login, a real update or `--back`, a backup and restore of a real Studio's settings;
 - `~/.local/bin` being on PATH for an SSH login (Pi OS's `~/.profile` adds it if it exists at login);
 - the `/run/user/<uid>` fallback for a bare `ssh host xoxo ...`.
@@ -166,8 +166,10 @@ after a boot the API isn't there yet.)
 | `fm1-pocket-in` | PipeWire RTP receiver for a linked Pocket (UDP 46000) | `always`, 5 s |
 
 `systemctl --user status|restart fm1-bridge` works over SSH with no sudo. (For the box's own user, in an SSH login.
-Not tried here.) Logs: `journalctl --user -u fm1-bridge`. Untested whether the user journal is kept on the Studio's
-Pi OS install.
+Not tried here.) Logs: `journalctl --user-unit fm1-bridge` (what `xoxo logs` runs). On a Pi 4 Studio (0.3.0 BETA, 2026-12-01)
+`journalctl --user -u fm1-bridge` found no journal files; `--user-unit` read the service's lines from the system
+journal, which the Studio's user can read (it is in `adm`). Those lines are systemd's (started, stopped); the app
+writes none of its own there.
 
 ### The library CLI
 
@@ -205,7 +207,7 @@ Columns:
 | 14 | `xoxo update [--check]` | `--check`: installed vs newest. Without it: runs the update with no hold-press (the SSH login is the confirmation) | `--check`: Covered (`update.py check`). Running it: Covered by `update.start()`, which the CLI calls straight, skipping the box's screen prompt | Uses the existing NOPASSWD `fm1-update` | Restarts the app; refuses while recording. Rolls back if the app doesn't come back. Asks "type yes" |
 | 14b | `xoxo update --back` | Puts back the code from before the last update | Covered (`fm1-update --back`) | Existing NOPASSWD | Then restart the app |
 | 14c | `xoxo update --tag vX.Y` | A chosen release, not just the newest | **New**, in `fm1-update`, which runs as root | Changes the root helper | **Not recommended**: `fm1-update` takes no input by design. Use `--back` for "the one before" |
-| 15 | `xoxo logs [app\|web\|pocket\|update] [-f]` | `journalctl --user -u …`, or `update.log` | Covered (journal) | No | Whether the user journal survives a reboot on the Studio is untested |
+| 15 | `xoxo logs [app\|web\|pocket\|update] [-f]` | `journalctl --user-unit …`, or `update.log` | Covered (journal) | No | Reads only. Tried on a Pi 4 (2026-12-01): `logs app`, `logs web`; not `-f`, `pocket`, `update`, or after a reboot |
 | 16 | `xoxo link` | The Pocket link and Follow Studio: shows them; `link follow on\|off`, `link audio mix\|fm1s\|midi`, `link return on\|off`, `link rec on\|off` | Covered (`set …`) | No | Follow Studio changes the latency to the leader's |
 | 17 | `xoxo screen` | Shows the theme; `screen theme NAME` | Covered (`set desk_theme`) | No | None |
 | 17b | `xoxo screen off\|on` | Blanks the touchscreen to save power in a case | **New**: a web command. The app owns the screen (`TftDisplay.power` in desk.py writes `/sys/class/graphics/fbN/blank`), and the Studio's LCD never sleeps today | No (the app already writes `blank`) | A screen left off looks like a dead Studio: any touch wakes it |

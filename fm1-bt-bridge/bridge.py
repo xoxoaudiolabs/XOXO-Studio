@@ -2269,11 +2269,17 @@ class App(LibraryScreens, MeterScreens, MidiScreens, SampleEditor, WebLink):
         self.set_clock("box", 60 / beat)
         self.say(f"Box clock {self.state['bpm']} BPM", 1.5)
 
-    def seq_play(self):
-        """the sequencer's PLAY / STOP: the box's transport. With no clock to follow, the box becomes the
-        clock (its tempo), so the Studio sequences on its own"""
+    def box_if_no_clock(self):
+        """Start while following and no clock arrives: the box becomes the clock (its tempo), so Start plays
+        (the SEQ, the metronome, Start out) instead of waiting for a clock that isn't coming. -> what to add
+        to "Start" on the screen, or an empty string"""
         if self.midi and self.state["clock_mode"] != "box" and not getattr(self.midi, "clock", None):
             self.set_clock("box")
+            return f" (no clock to follow: box clock {self.state['bpm']} BPM)"
+        return ""
+
+    def seq_play(self):
+        """the sequencer's PLAY / STOP: the box's transport (start_stop)"""
         self.start_stop()
 
     def seq_playing(self):
@@ -2283,9 +2289,10 @@ class App(LibraryScreens, MeterScreens, MidiScreens, SampleEditor, WebLink):
     def start_stop(self):
         if not self.midi:
             return
+        switched = "" if self.playing else self.box_if_no_clock()
         self.playing = not self.playing
         self.midi.transport("start" if self.playing else "stop")
-        self.say("Start" if self.playing else "Stop", 1)
+        self.say(("Start" + switched) if self.playing else "Stop", 2 if switched else 1)
 
     def clock_text(self):
         """Box clock: "120 BPM"; following: "follow", or "follow 120" while clock arrives; ▶ in front while

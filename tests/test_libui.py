@@ -212,6 +212,20 @@ def test_clock():
     assert app.clock_text() == "follow"                    # following, and no clock arrives
     app.midi.clock = {"bpm": 98, "source": "USB", "playing": False}
     assert app.clock_text() == "follow 98"
+    app.on_key("press", True)                               # Start while clock arrives: still following
+    assert app.state["clock_mode"] == "follow" and app.midi.commands[-1] == ("transport", "start")
+    app.on_key("press", True)
+    app.midi.clock = None                                   # Start while following and no clock arrives:
+    app.on_key("press", True)                               # the box becomes the clock, then Start
+    assert app.state["clock_mode"] == "box" and app.midi.commands[-2:] == [("clock", "box", 120),
+                                                                            ("transport", "start")]
+    assert app.playing and app.message == "Start (no clock to follow: box clock 120 BPM)"
+    app.on_key("press", True)                               # Stop leaves the clock as it is
+    assert app.state["clock_mode"] == "box" and app.midi.commands[-1] == ("transport", "stop")
+    app.state["clock_mode"] = "follow"                      # the SEQ's PLAY: the same
+    app.seq_play()
+    assert app.state["clock_mode"] == "box" and app.midi.commands[-1] == ("transport", "start")
+    app.seq_play()
     app.state["clock_mode"] = "box"
     app.midi.clock = {"bpm": 120, "source": "box", "playing": True}
     app.message, app.job_busy = None, lambda: None        # no message box or job in the picture
@@ -727,6 +741,15 @@ def test_web_link():
     assert ("transport", "start") in app.midi.commands and "bad setting" in app.message
     app.web_publish()
     assert library.read_status()["settings"]["metronome"] is True       # the page sees it
+    library.queue_command({"cmd": "transport", "value": "stop"})
+    app.web_commands()
+    app.state["clock_mode"], app.midi.clock = "follow", None             # the page's Start, following and no
+    library.queue_command({"cmd": "transport", "value": "start"})        # clock arriving: the box's clock
+    app.web_commands()
+    assert app.state["clock_mode"] == "box" and app.playing
+    assert app.midi.commands[-2:] == [("clock", "box", 97), ("transport", "start")]
+    library.queue_command({"cmd": "transport", "value": "stop"})
+    app.web_commands()
 
 
 def test_bt_keyboards():

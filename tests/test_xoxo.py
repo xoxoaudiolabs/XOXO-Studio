@@ -197,8 +197,8 @@ def test_logs():
         assert xo("logs", "-n", "lots")[0] == 1 and xo("logs", "kernel")[0] == 1
     finally:
         xoxo.os.execvp = real
-    assert calls[0] == ["journalctl", "--user", "-u", "fm1-bridge", "-n", "100", "--no-pager"]
-    assert calls[1] == ["journalctl", "--user", "-u", "fm1-web", "-n", "20", "--no-pager", "-f"]
+    assert calls[0] == ["journalctl", "--user-unit", "fm1-bridge", "-n", "100", "--no-pager"]
+    assert calls[1] == ["journalctl", "--user-unit", "fm1-web", "-n", "20", "--no-pager", "-f"]
     assert calls[2] == ["tail", "-n100", str(update.LOG)]
 
 

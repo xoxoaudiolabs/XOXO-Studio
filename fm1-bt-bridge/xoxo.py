@@ -209,8 +209,10 @@ def cmd_logs(args, follow, lines):
         import update
         command = ["tail", f"-n{lines}", *(["-f"] if follow else []), str(update.LOG)]
     elif which in SERVICES:
-        command = ["journalctl", "--user", "-u", SERVICES[which], "-n", str(lines), "--no-pager",
-                   *(["-f"] if follow else [])]
+        command = ["journalctl", "--user-unit", SERVICES[which], "-n", str(lines), "--no-pager",
+                   *(["-f"] if follow else [])]    # (--user-unit, not --user -u: a Pi keeps no journal file
+                                                    # of its own per user, so that found nothing; the Studio's
+                                                    # user is in adm, which reads the system's)
     else:
         raise Fail("logs app, web, pocket or update")
     return os.execvp(command[0], command)     # (its own output, and -f until Ctrl+C)

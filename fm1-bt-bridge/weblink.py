@@ -250,8 +250,10 @@ class WebLink:
             raise ValueError(f"bad setting {key}")
         if cmd == "transport" and c.get("value") in ("start", "stop"):
             if self.midi:
+                switched = self.box_if_no_clock() if c["value"] == "start" else ""   # (following, no clock)
                 self.playing = c["value"] == "start"
                 self.midi.transport(c["value"])
+                return f"Web: {c['value'].title()}{switched}"
             return f"Web: {c['value'].title()}"
         if cmd == "record" and c.get("value") in ("start", "stop"):
             if (c["value"] == "start") != self.recorder.recording():
