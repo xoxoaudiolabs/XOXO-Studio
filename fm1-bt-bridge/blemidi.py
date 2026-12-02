@@ -736,6 +736,17 @@ class ClockWatch:
         return f[1] + f[0] * 96 * (self.ticks[-1][0] // 96)
 
 
+DAW_PORT = re.compile(r"\bDAW?\b(?: (?:in|out))?$", re.I)
+
+
+def daw_port(name):
+    """a controller's port for a DAW's own protocol, not its notes: Novation's "LPMiniMK3 DAW" (ALSA shortens it to
+    "LPMiniMK3 DA"), "LKMK3 DAW Out". A device with one of those and a MIDI port plays from its MIDI port; one
+    with only a DAW port still gets it"""
+    port = re.sub(r"\s+\d+:\d+$", "", name.split(":", 1)[-1])
+    return bool(DAW_PORT.search(port))
+
+
 class UsbControllers:
     """USB MIDI devices (on a hub): every MIDI port that isn't a Bluetooth link or the system's own, opened as it
     appears and closed as it goes, up to MAX. On the Pocket they merge into one source and one destination, "USB"
@@ -757,8 +768,9 @@ class UsbControllers:
                                             # plug-in, a MIDI device in the routes
 
     def wanted(self, names):
-        """mido port names -> {client name: port name} of the controllers among them (a client's first port). The
-        I/O card's DIN jacks are "DIN" (iocard.py); a device a plug-in names goes by that name ("FM-1 A")."""
+        """mido port names -> {client name: port name} of the controllers among them (a client's first port, its
+        MIDI port over a DAW port). The I/O card's DIN jacks are "DIN" (iocard.py); a device a plug-in names goes
+        by that name ("FM-1 A")."""
         import plugins
         out = {}
         for name in sorted(names):              # (in order: two alike get the same letters in and out)
@@ -782,7 +794,9 @@ class UsbControllers:
                 if device.usb_host():                  # while one is plugged in (the gadget's port is there anyway)
                     out.setdefault(COMPUTER, name)
                 continue
-            out.setdefault(name.split(":")[0], name)
+            client = name.split(":")[0]
+            if client not in out or (daw_port(out[client]) and not daw_port(name)):
+                out[client] = name               # (its first port, unless that one is a DAW port: daw_port)
         return out
 
     def poll(self):

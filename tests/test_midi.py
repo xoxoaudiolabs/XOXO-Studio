@@ -398,6 +398,24 @@ PORTS = ["Midi Through:Midi Through Port-0 14:0", "EP-136:EP-136 MIDI 1 16:0", "
          "RtMidiIn Client:RtMidiIn Client 129:0", "AA:BB:CC:DD:EE:FF:Bluetooth 128:0"]
 
 
+def test_a_launchpad_plays_from_its_midi_port():
+    """a controller with a DAW port and a MIDI port (Novation's Launchpad Mini MK3): one device, opened on its MIDI
+    port, whatever order they come in; a device with only a DAW port still gets it; names with DA in them aren't
+    DAW ports"""
+    controllers = blemidi.UsbControllers(lambda message, name=None: None)
+    daw = "Launchpad Mini MK3:Launchpad Mini MK3 LPMiniMK3 DA 20:0"     # (ALSA cuts "DAW" short)
+    midi = "Launchpad Mini MK3:Launchpad Mini MK3 LPMiniMK3 MI 20:1"
+    for ports in ([daw, midi], [midi, daw]):
+        assert controllers.wanted(ports + PORTS[1:2]) == {"Launchpad Mini MK3": midi,
+                                                          "EP-136": "EP-136:EP-136 MIDI 1 16:0"}
+    assert controllers.wanted([daw]) == {"Launchpad Mini MK3": daw}
+    key_daw, key_midi = "Launchkey MK3:Launchkey MK3 LKMK3 DAW Out 24:1", "Launchkey MK3:Launchkey MK3 LKMK3 MIDI Out 24:0"
+    assert controllers.wanted([key_daw, key_midi]) == {"Launchkey MK3": key_midi}
+    assert blemidi.daw_port("Launchpad X:Launchpad X LPX DAW 28:0") and blemidi.daw_port(key_daw)
+    for name in (midi, "DATA:DATA MIDI 1 20:0", "Daw Box:Daw Box MIDI 1 20:0", "EP-136:EP-136 MIDI 1 16:0"):
+        assert not blemidi.daw_port(name), name
+
+
 def test_usb_midi_devices():
     """every USB MIDI device is taken (a client's first port), the system's own ports and Bluetooth links aren't"""
     controllers = blemidi.UsbControllers(lambda message, name=None: None)
