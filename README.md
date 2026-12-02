@@ -1,4 +1,4 @@
-# XOXO Studio (beta 0.3.0)
+# XOXO Studio (beta 0.3.1)
 
 <img src="docs/images/studio-hero.png" width="640" alt="SEQ, the Studio's 8-track MIDI sequencer">
 
@@ -6,7 +6,7 @@
 
 A portable music studio on a Raspberry Pi with a 3.5" touchscreen, by XOXO Audio Labs: an 8-track MIDI sequencer (SEQ), a mixer and recorder for USB sound sources, MIDI routing, a web app for your phone, and, on a Pi 4, a USB audio + MIDI interface for your computer. It's made for USB and Bluetooth MIDI gear and USB sound sources, not tied to one instrument. More comes as plug-ins, each off until switched on: a 16-pad sampler, a sample editor, two DJ decks and synths, from [XOXO-Studio-Plugins](https://github.com/xoxoaudiolabs/XOXO-Studio-Plugins).
 
-> **This is a beta.** Version 0.3.0 takes XO-4 out (SEQ, an 8-track MIDI sequencer, takes its place) and makes the sampler, the sample editor and the DJ decks plug-ins. Its build has run on one Studio, a Raspberry Pi 4; versions up to 0.2.2 were used on three (two Raspberry Pi 3s and the Pi 4). Much of it has been tried on them, but not all of it. Before relying on it, read [Tested](#tested) and [Known limitations](#known-limitations). Nothing here is claimed beyond what's been tried.
+> **This is a beta.** Version 0.3.1 fixes three things a tester found in 0.3.0: Start with no MIDI clock to follow now plays on the Studio's own clock, a Launchpad Mini MK3 is opened on its MIDI port (not its DAW port), and the web page stays XOXO Studio while the app is stopped; `xoxo logs` now shows the logs too. Version 0.3.0 took XO-4 out (SEQ, an 8-track MIDI sequencer, takes its place) and made the sampler, the sample editor and the DJ decks plug-ins. Its build has run on one Studio, a Raspberry Pi 4; versions up to 0.2.2 were used on three (two Raspberry Pi 3s and the Pi 4). Much of it has been tried on them, but not all of it. Before relying on it, read [Tested](#tested) and [Known limitations](#known-limitations). Nothing here is claimed beyond what's been tried.
 
 The version shows on the boot screen and in MORE › STUDIO SETTINGS › ABOUT.
 
@@ -16,7 +16,7 @@ The version shows on the boot screen and in MORE › STUDIO SETTINGS › ABOUT.
 |---|---|---|
 | Install, boot, touchscreen | Pi 4 (Waveshare 3.5" (C), DAC HAT); Pi 3 B+ (Hosyond 3.5" SPI); Pi 3 B (UCTRONICS 3.5" HDMI) | Waveshare (A); a fresh install with the `xoxo35` screen set-up; the `--screen hdmi` option itself |
 | Pi 4 as a USB interface | Windows 11, no driver: audio and MIDI both ways | a DAW; macOS or Linux; the power/data splitter; latency |
-| SEQ | its screen seen on the Pi 4 | its tracks, timing, MIDI out to real gear (tried on a PC only) |
+| SEQ | its screen seen on the Pi 4; PLAY, STOP and a pattern change over SSH on the Pi 4 | its tracks, timing, MIDI out to real gear (tried on a PC only) |
 | Mixer and sound out | USB sources heard (two FM-1s, an Ember Nanocore, a USB mic); the DAC HAT's outs; a Bluetooth speaker; mute, solo and level measured | the Pi's own 3.5 mm jack; CUE |
 | Plug-ins: sampler, sample editor, DJ decks, synths | in 0.2, when they were part of the app: the pads used by hand and measured; the decks played by touch from a USB drive, their SYNC measured; Synths and Tester Tools on a Pi 3 B+ | 0.3.0's plug-ins switched on on a Studio; the sample editor on hardware; the decks with a controller (the Hercules, MIDI LEARN) |
 | Two Studios linked | clock, start/stop, REC from the leader on both, the link's latency measured | sound heard across by ear; REC from the follower |
@@ -26,7 +26,7 @@ The version shows on the boot screen and in MORE › STUDIO SETTINGS › ABOUT.
 | Web app | on a phone and a PC: the tabs, Settings, the MIDI grid | adding music from a phone; USB out and the link settings from it |
 | Updates | from GitHub on a Pi 3 B+ (v0.2.0, then v0.2.1); without a password on a Pi 3 B | going back when a new version won't start (tried on a PC only) |
 | Shutting down | ends on SAFE TO UNPLUG (a Pi 3 B, SPI screen) | — |
-| Over SSH (`xoxo`, [docs/SSH.md](docs/SSH.md)) | — | every `xoxo` command on a Studio (tried on a PC only) |
+| Over SSH (`xoxo`, [docs/SSH.md](docs/SSH.md)) | on the Pi 4: `status`, `midi`, `seq`, `plugin`, `kit`, `screen`, `link`, `recordings`, `tempo`, `metronome`, `play`, `stop`, `master`, `clock`, `rec`, `logs app` and `logs web` | the others (`update`, `backup`, `restore`, `wifi`, `shutdown`, `reboot` …) on a Studio |
 
 ## Hardware
 
@@ -44,10 +44,10 @@ The version shows on the boot screen and in MORE › STUDIO SETTINGS › ABOUT.
 1. **Flash the card** with Raspberry Pi Imager: your Pi (*Raspberry Pi 4* or *3*), *Raspberry Pi OS Lite (64-bit)*. In its settings, set a hostname (`XOXOStudio`; give a second Studio its own name), a user name and password, your Wi-Fi, and **enable SSH**.
 2. **Boot the Pi** (give it a few minutes the first time).
 3. **Get the app onto the Pi**, one of these ways:
-   - **A release, downloaded on the Pi** (tried on the Pi 4). On the Pi (`ssh YOUR_USER@xoxostudio.local`), for the newest tag (here v0.3.0):
+   - **A release, downloaded on the Pi** (tried on the Pi 4). On the Pi (`ssh YOUR_USER@xoxostudio.local`), for the newest tag (here v0.3.1):
      ```
-     curl -fsSL https://github.com/xoxoaudiolabs/XOXO-Studio/archive/refs/tags/v0.3.0.tar.gz | tar xz
-     mv XOXO-Studio-0.3.0 XOXO-Studio && cd XOXO-Studio
+     curl -fsSL https://github.com/xoxoaudiolabs/XOXO-Studio/archive/refs/tags/v0.3.1.tar.gz | tar xz
+     mv XOXO-Studio-0.3.1 XOXO-Studio && cd XOXO-Studio
      ```
    - **The ZIP from a computer** (tried on a Pi 3 B+): on GitHub, *Code › Download ZIP*, unzip it, and from the unzipped folder: `scp -r fm1-bt-bridge YOUR_USER@xoxostudio.local:~`
    - **With git** (not yet tried): `sudo apt-get install -y git && git clone https://github.com/xoxoaudiolabs/XOXO-Studio.git && cd XOXO-Studio`
@@ -66,7 +66,7 @@ The version shows on the boot screen and in MORE › STUDIO SETTINGS › ABOUT.
 
 ## Updating
 
-**From the Studio or the web app:** MORE › STUDIO SETTINGS › SOFTWARE UPDATE on the screen, or Settings › Software in the web app, shows the version installed and the newest release on GitHub (its tags: `v0.3.0` …). **Update** (from the web app, after a hold on the Studio's screen) installs that release with its own installer and restarts the app; if the new version doesn't start, the one before is put back (tried on a PC only). Settings, pairings, kits, songs, samples, recordings and plug-ins are kept, and so are the boot settings (the screen, the DAC), Bluetooth and the network settings, which change only when `install.sh` is run by hand. Where the Studio's sudo asks for a password, the update installs the Studio's own files without one. A Studio installed before 0.1 needs `install.sh` run by hand once first.
+**From the Studio or the web app:** MORE › STUDIO SETTINGS › SOFTWARE UPDATE on the screen, or Settings › Software in the web app, shows the version installed and the newest release on GitHub (its tags: `v0.3.1` …). **Update** (from the web app, after a hold on the Studio's screen) installs that release with its own installer and restarts the app; if the new version doesn't start, the one before is put back (tried on a PC only). Settings, pairings, kits, songs, samples, recordings and plug-ins are kept, and so are the boot settings (the screen, the DAC), Bluetooth and the network settings, which change only when `install.sh` is run by hand. Where the Studio's sudo asks for a password, the update installs the Studio's own files without one. A Studio installed before 0.1 needs `install.sh` run by hand once first.
 
 Tried: a Pi 3 B+ updated itself from GitHub to v0.2.0 and then v0.2.1 (2026-11-07; v0.2.1's update left `config.txt` untouched); a Pi 3 B installed an update without a password (from a local release file). A Studio whose Wi-Fi has dropped says it couldn't ask GitHub: switching Wi-Fi off and on in STUDIO SETTINGS brings it back.
 
@@ -209,6 +209,7 @@ What has been tried on hardware, by Studio. "The user's report" is what was seen
 - the DAC's −6 dB analog setting: the hiss in IEMs quieter (the user's report); the app sets it each start
 - the plug-ins' packages (FluidSynth 2.4.4, TimGM6mb, FluidR3) installed. The plug-ins themselves not yet switched on there
 - 0.3.0's build (2026-11-17, before the plug-ins moved to their own repository): the app starts with the sampler, editor and decks off, and the tab bar reads HOME, MIXER, MIDI, RECORD, SEQ, MORE (read from the screen). Not yet tried there: SEQ's tracks, switching a plug-in on, the `xoxo` commands
+- 0.3.1's fixes (2026-12-01, the changed files copied onto the 0.3.0 install, not installed from the tag): with the clock on follow and no clock arriving, `xoxo play` and SEQ's PLAY start the box's clock at 90 BPM and the screen says so; the web page reads XOXO//Studio with the app running and stopped; a 1 s tone played on the DAC came back at the level sent; `xoxo logs` prints the services' lines. Not tried there: a Launchpad plugged in (its port names checked on the Pi only), START pressed by hand, an update from 0.3.0 to 0.3.1
 
 **The first Studio** (from 2026-10-28: Raspberry Pi 3 B+, Raspberry Pi OS Lite 64-bit (Trixie), Hosyond 3.5" SPI touchscreen, a PiSugar battery, the DAC HAT from 2026-11-01):
 - install, boot, the screen and touch, the touch calibration and theme kept; the battery's charge with a charging bolt (the user's report)
