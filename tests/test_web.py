@@ -185,6 +185,10 @@ def test_served_as_xoxo_studio():
     status, page, _ = call("/")
     assert status == 200 and b"<title>XOXO Studio</title>" in page
     assert b'apple-mobile-web-app-title" content="XOXO Studio"' in page and b"FM-1 Companion</title>" not in page
+    # with the Studio app stopped (no status): still XOXO Studio, not the Companion's heading and FM-1 library
+    assert b'<h1 id="title">XOXO<i>//</i>Studio</h1>' in page and b"Companion</h1>" not in page
+    assert b"const xoxo = () => true;" in page and b'st.box === "xoxo-studio"' not in page
+    assert web.PAGE.count('st.box === "xoxo-studio"') == 1      # (the shared page itself still asks the status)
     assert jcall("/manifest.webmanifest")[1]["theme_color"] == "#0b0b0b"
 
 def test_audio_ranges():

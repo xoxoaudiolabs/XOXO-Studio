@@ -772,9 +772,9 @@ function renderStatus() {
   const rec = !off && st.recording != null;
   $("recpill").hidden = !rec; if (rec) $("recpill").textContent = "REC " + mins(st.recording);
   for (const id of ["s-rec", "r-rec"]) { $(id).classList.toggle("on", rec); $(id).textContent = rec ? `■ Stop recording  ${mins(st.recording)}` : "● Record"; $(id).disabled = off; }
+  applyBox();                                      // (also while the box is stopped: the page keeps its own name and layout)
   if (off) return;
   const s = st.settings;
-  applyBox();
   $("s-fm1line").hidden = xoxo(); $("s-fm1").textContent = st.fm1 || "not found";
   $("s-srcline").hidden = !st.sources; $("s-src-in").textContent = (st.sources || []).join(", ") || "none";
   $("s-pocketline").hidden = !st.pocket;
@@ -1220,10 +1220,15 @@ pollJobs(); pollStatus();
 
 # PAGE is the one web app the FM-1 Companions share (the same string in FM-1-Companion's web.py); it names the box
 # once its status says which ("box": "xoxo-studio"), but a phone adding it to its home screen reads the names in
-# the HTML itself (iOS: apple-mobile-web-app-title), so this box serves it under its own
+# the HTML itself (iOS: apple-mobile-web-app-title), so this box serves it under its own. It is XOXO Studio even
+# while the Studio app is stopped (no status for 5 s): without that the page fell back to the Companion's name and
+# its FM-1 library sections, whose buttons nothing would answer
 SERVED_PAGE = (PAGE.replace("<title>FM-1 Companion</title>", "<title>XOXO Studio</title>")
                .replace('name="apple-mobile-web-app-title" content="FM-1"',
-                        'name="apple-mobile-web-app-title" content="XOXO Studio"'))
+                        'name="apple-mobile-web-app-title" content="XOXO Studio"')
+               .replace('<h1 id="title">FM-1<i>//</i>Companion</h1>', '<h1 id="title">XOXO<i>//</i>Studio</h1>')
+               .replace('const xoxo = () => !!st && st.box === "xoxo-studio";', 'const xoxo = () => true;'))
+assert '<h1 id="title">XOXO' in SERVED_PAGE and "const xoxo = () => true;" in SERVED_PAGE
 
 
 def main():
